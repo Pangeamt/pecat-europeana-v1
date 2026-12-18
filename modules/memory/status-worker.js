@@ -1,5 +1,5 @@
 import { startMemoryStatusQueue } from "@/lib/status-queue";
-import { MEMORY_ASSET_STATUS } from "./status";
+import { MEMORY_ASSET_STATUS, isMissingInDaaitFinal } from "./status";
 import { getTmDaait } from "./tm/repository";
 import { getGlossaryDaait } from "./glossary/repository";
 import {
@@ -30,6 +30,10 @@ async function syncPendingRecords({ label, records, fetchDaait, updateStatus }) 
       }
     } catch (error) {
       if (error?.status === 404) {
+        // Just created: its upload to DAAIT may still be running, so the 404
+        // is expected. Marking it FAILED here is final (never polled again)
+        // and hid assets DAAIT then indexed fine. Retry on the next sweep.
+        if (!isMissingInDaaitFinal(record.createdAt)) continue;
         // DAAIT no longer knows the asset, so it can never become ready.
         await updateStatus(record.id, MEMORY_ASSET_STATUS.FAILED).catch(
           () => {},
