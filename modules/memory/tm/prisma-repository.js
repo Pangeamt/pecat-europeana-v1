@@ -85,7 +85,7 @@ export async function updateTmStatusRecord(id, status) {
 export async function listPendingStatusTmRecords(limit = 50) {
   return prisma.tm.findMany({
     where: { ...activeFilter, status: { notIn: MEMORY_ASSET_FINAL_STATUSES } },
-    select: { id: true, status: true },
+    select: { id: true, status: true, createdAt: true },
     orderBy: { updatedAt: "asc" },
     take: limit,
   });
