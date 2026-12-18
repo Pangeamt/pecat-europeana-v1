@@ -24,3 +24,20 @@ export const MEMORY_ASSET_FINAL_STATUSES = [
 export function isFinalMemoryAssetStatus(status) {
   return MEMORY_ASSET_FINAL_STATUSES.includes(status);
 }
+
+// A TM/glossary row is created BEFORE its upload to DAAIT finishes (a large
+// TMX takes minutes), so for a while DAAIT answers 404 for a perfectly healthy
+// asset. Within this window the status worker leaves it alone; only an asset
+// DAAIT still does not know after the window is marked FAILED.
+export const MISSING_IN_DAAIT_GRACE_MS = 60 * 60 * 1000;
+
+/**
+ * True when a 404 from DAAIT means the asset is really gone (FAILED), false
+ * while it may still be on its way (created less than the grace window ago).
+ * A row without a valid `createdAt` is treated as old.
+ */
+export function isMissingInDaaitFinal(createdAt, now = Date.now()) {
+  const created = createdAt ? new Date(createdAt).getTime() : NaN;
+  if (!Number.isFinite(created)) return true;
+  return now - created >= MISSING_IN_DAAIT_GRACE_MS;
+}
